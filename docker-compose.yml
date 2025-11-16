@@ -14,16 +14,17 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
       interval: 5s
       timeout: 5s
       retries: 5
 
   backend:
-    build: .
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
     container_name: vreal_backend
     restart: always
-    command: sh ./docker-entrypoint.sh
     ports:
       - "4000:4000"
     environment:
@@ -32,12 +33,27 @@ services:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       DB_NAME: file_service
+      DB_DATABASE: file_service
       JWT_SECRET: supersecretkey
+      NODE_ENV: development
     volumes:
-      - uploads_data:/usr/src/app/uploads 
+      - uploads_data:/usr/src/app/uploads
     depends_on:
       db:
         condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vreal_frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+    depends_on:
+      - backend
 
 volumes:
   db_data:
